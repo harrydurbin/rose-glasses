@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rose Colored Glasses | Harry's</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-base: #141418;
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 133, 173, 0.18);
+            --pink: #ff6b9d;
+            --pink-soft: #ffb3cc;
+            --text-main: #f3f3f6;
+            --text-muted: #a6aab4;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, rgba(255, 107, 157, 0.11), rgba(20, 20, 24, 0.98) 55%) var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+        }
+
+        .container { max-width: 1300px; margin: 0 auto; padding: 1.5rem 2rem 3.5rem; }
+
+        .top-bar {
+            display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; gap: 1rem; margin-bottom: 1.25rem;
+        }
+
+        .back-link, .auth-btn {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            color: #ffffff; text-decoration: none; padding: 0.55rem 1.15rem;
+            border-radius: 999px; background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-family: 'Orbitron', sans-serif; font-size: 0.78rem; font-weight: 700;
+            cursor: pointer; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .auth-btn.primary { background: var(--pink); color: #141418; border-color: var(--pink); }
+        .back-link:hover, .auth-btn:hover { border-color: var(--pink); box-shadow: 0 0 16px rgba(255, 107, 157, 0.3); }
+
+        .account-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+        .mode-badge {
+            font-family: 'Orbitron', sans-serif; font-size: 0.68rem;
+            padding: 0.3rem 0.75rem; border-radius: 999px;
+            background: rgba(255, 107, 157, 0.12); border: 1px solid rgba(255, 107, 157, 0.3);
+            color: var(--pink-soft);
+        }
+        .user-email { font-size: 0.84rem; color: var(--text-muted); }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif; font-size: clamp(1.6rem, 3vw, 2.5rem);
+            margin: 0 0 0.4rem; color: #ffffff; text-shadow: 0 2px 14px rgba(255, 107, 157, 0.25);
+        }
+        h1 span { color: var(--pink); }
+        .subtitle { color: var(--text-muted); font-size: 0.95rem; margin: 0 0 1.5rem; max-width: 860px; }
+
+        .score-hero {
+            background: linear-gradient(145deg, rgba(255, 107, 157, 0.08), rgba(29, 29, 36, 0.92));
+            border: 1px solid var(--card-border); border-radius: 24px;
+            padding: 1.5rem 1.75rem; margin-bottom: 1.4rem; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+        }
+
+        .score-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.1rem; }
+        .verdict-eyebrow { font-family: 'Orbitron', sans-serif; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--pink-soft); }
+        .verdict-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.25rem, 2.2vw, 1.8rem); color: #ffffff; margin: 0.2rem 0 0.25rem; }
+        .verdict-desc { color: var(--text-muted); font-size: 0.9rem; margin: 0; max-width: 680px; }
+
+        .score-pill {
+            text-align: center; background: rgba(20, 20, 24, 0.78);
+            border: 1px solid rgba(255, 107, 157, 0.45); border-radius: 18px;
+            padding: 0.8rem 1.35rem; min-width: 145px;
+        }
+        .score-pill .num { font-family: 'Orbitron', sans-serif; font-size: 1.95rem; font-weight: 800; color: var(--pink); line-height: 1.1; }
+        .score-pill .lbl { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.25rem; }
+
+        .gauge-wrap { margin: 0.4rem 0 1.3rem; }
+        .gauge-track {
+            position: relative; height: 12px; border-radius: 999px;
+            background: linear-gradient(90deg, #4b505d 0%, #8e94a0 35%, #d8d8e0 50%, #ff9ec0 70%, #ff4d8d 100%);
+        }
+        .gauge-center-tick { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: rgba(255,255,255,0.55); transform: translateX(-50%); }
+        .gauge-marker {
+            position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; border-radius: 50%;
+            background: #ffffff; border: 4px solid var(--pink); box-shadow: 0 0 16px rgba(255, 107, 157, 0.85);
+            transform: translate(-50%, -50%); transition: left 0.35s ease;
+        }
+        .gauge-labels { display: flex; justify-content: space-between; font-family: 'Orbitron', sans-serif; font-size: 0.7rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+        .kpi-card { background: rgba(20, 20, 24, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 0.85rem 1.05rem; }
+        .kpi-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem; }
+        .kpi-value { font-family: 'Orbitron', sans-serif; font-size: 1.18rem; font-weight: 700; color: var(--pink-soft); }
+
+        .panel {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: 22px; padding: 1.35rem 1.5rem;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); margin-bottom: 1.4rem;
+        }
+        .panel h2 { font-family: 'Orbitron', sans-serif; font-size: 0.94rem; color: var(--pink); margin: 0 0 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+        .workspace-grid { display: grid; grid-template-columns: 390px 1fr; gap: 1.4rem; }
+
+        .form-group { margin-bottom: 0.95rem; }
+        .form-group label { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 600; color: #e4e4ec; margin-bottom: 0.35rem; }
+        .val-badge { font-family: 'Orbitron', sans-serif; font-size: 0.84rem; color: var(--pink); }
+
+        input[type="text"], input[type="email"], input[type="password"], input[type="date"] {
+            width: 100%; padding: 0.72rem 0.9rem; border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(255, 255, 255, 0.05);
+            color: #ffffff; font-size: 0.92rem; outline: none;
+        }
+        input:focus { border-color: var(--pink); }
+        input[type="range"] { width: 100%; accent-color: var(--pink); cursor: pointer; }
+
+        .sentiment-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+        .sent-btn {
+            padding: 0.62rem 0.75rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.04); color: #d0d3dc;
+            font-family: 'Orbitron', sans-serif; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+        }
+        .sent-btn.active-pos { background: rgba(255, 107, 157, 0.22); border-color: var(--pink); color: #ffffff; }
+        .sent-btn.active-neg { background: rgba(142, 148, 160, 0.24); border-color: #c0c6d4; color: #ffffff; }
+
+        .primary-btn {
+            width: 100%; padding: 0.82rem 1.4rem; border-radius: 999px; border: none;
+            background: var(--pink); color: #141418;
+            font-family: 'Orbitron', sans-serif; font-size: 0.82rem; font-weight: 800; cursor: pointer;
+        }
+        .primary-btn:hover { box-shadow: 0 10px 26px rgba(255, 107, 157, 0.32); }
+
+        .ghost-btn {
+            padding: 0.42rem 0.9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.05); color: #e4e4ec;
+            font-family: 'Orbitron', sans-serif; font-size: 0.7rem; cursor: pointer;
+        }
+        .ghost-btn:hover { border-color: var(--pink); }
+
+        .log-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.85rem; margin-bottom: 1rem; }
+        .filter-pills, .toolbar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 0.42rem 0.95rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04); color: var(--text-muted);
+            font-family: 'Orbitron', sans-serif; font-size: 0.72rem; cursor: pointer;
+        }
+        .filter-btn.active { background: var(--pink); color: #141418; border-color: var(--pink); font-weight: 700; }
+
+        .prediction-list { display: grid; gap: 0.7rem; }
+        .pred-row {
+            display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center;
+            background: rgba(20, 20, 24, 0.65); border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px; padding: 0.9rem 1.1rem;
+        }
+        .pred-title { font-weight: 600; font-size: 0.95rem; color: #ffffff; margin-bottom: 0.28rem; }
+        .pred-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; font-size: 0.78rem; color: var(--text-muted); }
+
+        .tag { font-family: 'Orbitron', sans-serif; font-size: 0.66rem; font-weight: 700; padding: 0.18rem 0.58rem; border-radius: 999px; }
+        .tag-pos { background: rgba(255, 107, 157, 0.18); color: var(--pink-soft); border: 1px solid rgba(255, 107, 157, 0.4); }
+        .tag-neg { background: rgba(142, 148, 160, 0.18); color: #d4d8e2; border: 1px solid rgba(142, 148, 160, 0.4); }
+        .prob-chip { font-family: 'Orbitron', sans-serif; font-size: 0.82rem; font-weight: 700; color: var(--pink); }
+
+        .outcome-group { display: flex; gap: 0.4rem; }
+        .out-btn {
+            padding: 0.4rem 0.72rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.04); color: var(--text-muted); font-size: 0.75rem; font-weight: 600; cursor: pointer;
+        }
+        .out-btn.is-yes { background: rgba(255, 107, 157, 0.26); border-color: var(--pink); color: #ffffff; }
+        .out-btn.is-no { background: rgba(142, 148, 160, 0.26); border-color: #c2c8d6; color: #ffffff; }
+
+        .del-btn { background: transparent; border: none; color: #777c88; font-size: 1.2rem; cursor: pointer; padding: 0.2rem 0.45rem; }
+        .del-btn:hover { color: var(--pink); }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 2rem 1rem; font-size: 0.9rem; }
+
+        .modal {
+            position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+            background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 9999;
+        }
+        .modal.visible { display: flex; }
+        .modal-card {
+            width: min(420px, 92vw); background: #1b1b22; border: 1px solid var(--card-border);
+            border-radius: 24px; padding: 1.6rem 1.75rem; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .modal-head h2 { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--pink); margin: 0; }
+        .modal-close { background: rgba(255, 255, 255, 0.08); border: none; color: #ffffff; width: 34px; height: 34px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; }
+        .auth-status { font-size: 0.82rem; color: var(--pink-soft); margin: 0.75rem 0 0; min-height: 1.2em; }
+        .auth-switch { margin-top: 1rem; text-align: center; font-size: 0.84rem; color: var(--text-muted); }
+        .auth-switch button { background: none; border: none; color: var(--pink); font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+        @media (max-width: 960px) { .workspace-grid { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .container { padding: 1.1rem; } .pred-row { grid-template-columns: 1fr; gap: 0.7rem; } .kpi-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <a href="../index.html" class="back-link"></a>
+            <!-- <a href="#" class="back-link">← Back to Harry's</a> -->
+            <div class="account-bar">
+                <span id="modeBadge" class="mode-badge">Guest Preview</span>
+                <span id="userEmailLabel" class="user-email"></span>
+                <button id="openAuthBtn" class="auth-btn primary">Sign In / Sign Up</button>
+                <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
+            </div>
+        </div>
+
+        <h1>Rose Colored <span>Glasses</span></h1>
+        <p class="subtitle">
+            Log predictions about positive or negative future events with your estimated probability, then record what
+            actually happened. Sign in to save your predictions to your account and track how your Reality Score shifts over time.
+        </p>
+
+        <section class="score-hero">
+            <div class="score-top">
+                <div>
+                    <div class="verdict-eyebrow">Current Lens Calibration</div>
+                    <h2 class="verdict-title" id="verdictTitle">Awaiting Resolved Predictions</h2>
+                    <p class="verdict-desc" id="verdictDesc">Resolve at least one prediction below to calculate your score.</p>
+                </div>
+                <div class="score-pill">
+                    <div class="num" id="realityScore">--</div>
+                    <div class="lbl">Reality Score</div>
+                </div>
+            </div>
+
+            <div class="gauge-wrap">
+                <div class="gauge-track">
+                    <div class="gauge-center-tick"></div>
+                    <div class="gauge-marker" id="gaugeMarker"></div>
+                </div>
+                <div class="gauge-labels">
+                    <span>-100 Pessimistic</span>
+                    <span>0 Clear Glass</span>
+                    <span>+100 Rose-Colored</span>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Resolved / Total</div><div class="kpi-value" id="kpiCount">0 / 0</div></div>
+                <div class="kpi-card"><div class="kpi-label">Calibration Accuracy</div><div class="kpi-value" id="kpiAccuracy">--</div></div>
+                <div class="kpi-card"><div class="kpi-label">Positive Event Bias</div><div class="kpi-value" id="kpiPosBias">--</div></div>
+                <div class="kpi-card"><div class="kpi-label">Negative Event Bias</div><div class="kpi-value" id="kpiNegBias">--</div></div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Optimism &amp; Pessimism Over Time</h2>
+            <div id="trendChart"></div>
+        </section>
+
+        <div class="workspace-grid">
+            <section class="panel">
+                <h2>Log a Prediction</h2>
+                <form id="predictionForm">
+                    <div class="form-group">
+                        <label for="eventText">What do you think might happen?</label>
+                        <input id="eventText" type="text" placeholder="e.g., Flight arrives on time, or rain cancels hike" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Event Type</label>
+                        <div class="sentiment-toggle">
+                            <button type="button" id="btnPos" class="sent-btn active-pos">Positive Event</button>
+                            <button type="button" id="btnNeg" class="sent-btn">Negative Event</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="probSlider"><span>Estimated Probability</span><span class="val-badge" id="probVal">70%</span></label>
+                        <input id="probSlider" type="range" min="0" max="100" step="5" value="70">
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDate">Date</label>
+                        <input id="eventDate" type="date" required>
+                    </div>
+                    <button type="submit" class="primary-btn">+ Add Prediction</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2>Predicted vs. Actual Rate</h2>
+                <div id="calibrationChart"></div>
+            </section>
+        </div>
+
+        <section class="panel">
+            <div class="log-header">
+                <div class="filter-pills">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="pending">Pending</button>
+                    <button class="filter-btn" data-filter="resolved">Resolved</button>
+                </div>
+                <div class="toolbar-actions">
+                    <button id="loadSamplesBtn" class="ghost-btn">Load Samples</button>
+                    <button id="exportCsvBtn" class="ghost-btn">Export CSV</button>
+                    <button id="clearAllBtn" class="ghost-btn">Clear All</button>
+                </div>
+            </div>
+            <div id="predictionList" class="prediction-list"></div>
+        </section>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal" aria-hidden="true">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h2 id="authModalTitle">Sign In</h2>
+                <button id="closeAuthModal" class="modal-close" aria-label="Close">×</button>
+            </div>
+            <form id="authForm">
+                <div class="form-group">
+                    <label for="authEmail">Email</label>
+                    <input id="authEmail" type="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Password</label>
+                    <input id="authPassword" type="password" placeholder="Minimum 6 characters" minlength="6" required>
+                </div>
+                <button type="submit" id="authSubmitBtn" class="primary-btn">Sign In</button>
+                <div id="authStatus" class="auth-status"></div>
+            </form>
+            <div class="auth-switch">
+                <span id="authSwitchText">Need an account?</span>
+                <button type="button" id="authSwitchBtn">Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+  <script>
+        // --- PASTE YOUR SUPABASE PUBLISHABLE / ANON KEY BELOW ---
+        const SUPABASE_URL = 'https://ainzjatjcexktlwijoqo.supabase.co';
+        const SUPABASE_ANON_KEY = 'PASTE_YOUR_KEY_HERE';
+
+        const isCloudConfigured = SUPABASE_ANON_KEY !== 'PASTE_YOUR_KEY_HERE';
+        const sb = isCloudConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+        const STORAGE_KEY = 'rcg_predictions_v2';
+        const SAMPLE_DATA = [
+            { id: 's1', text: "Project launch finishes ahead of schedule", sentiment: "positive", prob: 85, date: "2026-10-04", outcome: "no" },
+            { id: 's2', text: "Traffic makes me late to dinner", sentiment: "negative", prob: 30, date: "2026-10-14", outcome: "yes" },
+            { id: 's3', text: "Get an interview callback within a week", sentiment: "positive", prob: 75, date: "2026-10-28", outcome: "yes" },
+            { id: 's4', text: "Rain cancels the weekend hike", sentiment: "negative", prob: 65, date: "2026-11-09", outcome: "no" },
+            { id: 's5', text: "Flight gets delayed over 2 hours", sentiment: "negative", prob: 70, date: "2026-11-21", outcome: "no" },
+            { id: 's6', text: "Find a great holiday flight deal", sentiment: "positive", prob: 70, date: "2026-12-03", outcome: "yes" },
+            { id: 's7', text: "Finish reading two books this month", sentiment: "positive", prob: 65, date: "2026-12-28", outcome: "pending" }
+        ];
+
+        let currentUser = null;
+        let predictions = [];
+        let selectedSentiment = 'positive';
+        let activeFilter = 'all';
+        let isSignUpMode = false;
+
+        document.getElementById('eventDate').valueAsDate = new Date();
+
+        async function loadData() {
+            if (sb && currentUser) {
+                const { data, error } = await sb
+                    .from('predictions')
+                    .select('*')
+                    .order('event_date', { ascending: true });
+                if (!error && data) {
+                    predictions = data.map(row => ({
+                        id: row.id, text: row.event_text, sentiment: row.sentiment,
+                        prob: row.probability, date: row.event_date, outcome: row.outcome
+                    }));
+                }
+            } else {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    try { predictions = JSON.parse(raw); } catch { predictions = []; }
+                } else {
+                    predictions = SAMPLE_DATA.map(x => ({ ...x }));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(predictions));
+                }
+            }
+            renderAll();
+        }
+
+        async function addPrediction(item) {
+            if (sb && currentUser) {
+                const { data, error } = await sb.from('predictions').insert({
+                    user_id: currentUser.id, event_text: item.text, sentiment: item.sentiment,
+                    probability: item.prob, event_date: item.date, outcome: 'pending'
+                }).select().single();
+                if (!error && data) {
+                    predictions.push({
+                        id: data.id, text: data.event_text, sentiment: data.sentiment,
+                        prob: data.probability, date: data.event_date, outcome: data.outcome
+                    });
+                }
+            } else {
+                predictions.push({ ...item, id: String(Date.now()) });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(predictions));
+            }
+            renderAll();
+        }
+
+        async function updateOutcome(id, outcome) {
+            const target = predictions.find(p => String(p.id) === String(id));
+            if (!target) return;
+            target.outcome = target.outcome === outcome ? 'pending' : outcome;
+
+            if (sb && currentUser) {
+                await sb.from('predictions').update({ outcome: target.outcome }).eq('id', id);
+            } else {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(predictions));
+            }
+            renderAll();
+        }
+
+        async function deletePrediction(id) {
+            predictions = predictions.filter(p => String(p.id) !== String(id));
+            if (sb && currentUser) {
+                await sb.from('predictions').delete().eq('id', id);
+            } else {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(predictions));
+            }
+            renderAll();
+        }
+
+        function eventBias(p) {
+            const prob = p.prob / 100;
+            const y = p.outcome === 'yes' ? 1 : 0;
+            return p.sentiment === 'positive' ? (prob - y) * 100 : (y - prob) * 100;
+        }
+
+        function renderAll() {
+            const resolved = predictions
+                .filter(p => p.outcome === 'yes' || p.outcome === 'no')
+                .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            document.getElementById('kpiCount').textContent = `${resolved.length} / ${predictions.length}`;
+
+            if (!resolved.length) {
+                document.getElementById('realityScore').textContent = '--';
+                document.getElementById('verdictTitle').textContent = 'Awaiting Resolved Predictions';
+                document.getElementById('verdictDesc').textContent = 'Mark a prediction as Happened or Didn\'t Happen below to calculate your Reality Score.';
+                document.getElementById('gaugeMarker').style.left = '50%';
+                document.getElementById('kpiAccuracy').textContent = '--';
+                document.getElementById('kpiPosBias').textContent = '--';
+                document.getElementById('kpiNegBias').textContent = '--';
+            } else {
+                const biases = resolved.map(eventBias);
+                const avgScore = biases.reduce((a, b) => a + b, 0) / biases.length;
+                const brier = resolved.reduce((acc, p) => acc + Math.pow(p.prob / 100 - (p.outcome === 'yes' ? 1 : 0), 2), 0) / resolved.length;
+                const accuracy = Math.max(0, (1 - brier) * 100);
+
+                const posList = resolved.filter(p => p.sentiment === 'positive');
+                const negList = resolved.filter(p => p.sentiment === 'negative');
+                const posBias = posList.length ? posList.reduce((a, p) => a + eventBias(p), 0) / posList.length : null;
+                const negBias = negList.length ? negList.reduce((a, p) => a + eventBias(p), 0) / negList.length : null;
+
+                document.getElementById('realityScore').textContent = `${avgScore > 0 ? '+' : ''}${avgScore.toFixed(0)}`;
+                document.getElementById('gaugeMarker').style.left = `${Math.min(100, Math.max(0, (avgScore + 100) / 2))}%`;
+                document.getElementById('kpiAccuracy').textContent = `${accuracy.toFixed(1)}%`;
+                document.getElementById('kpiPosBias').textContent = posBias === null ? '--' : `${posBias > 0 ? '+' : ''}${posBias.toFixed(0)}`;
+                document.getElementById('kpiNegBias').textContent = negBias === null ? '--' : `${negBias > 0 ? '+' : ''}${negBias.toFixed(0)}`;
+
+                let title, desc;
+                if (avgScore >= 25) { title = 'Heavy Rose-Colored Glasses'; desc = 'You strongly expect the best—overestimating good outcomes or underestimating setbacks.'; }
+                else if (avgScore >= 8) { title = 'Slightly Rosy Optimist'; desc = 'You lean optimistic, giving positive events a slight edge over how often they happen.'; }
+                else if (avgScore > -8) { title = 'Clear Glass Realist'; desc = 'Your expectations closely match reality—well-calibrated across both good and bad events.'; }
+                else if (avgScore > -25) { title = 'Cautious Pessimist'; desc = 'You brace for the worst a bit more often than reality justifies.'; }
+                else { title = 'Storm-Cloud Lenses'; desc = 'You consistently expect negative outcomes more often than they actually occur.'; }
+
+                document.getElementById('verdictTitle').textContent = title;
+                document.getElementById('verdictDesc').textContent = desc;
+            }
+
+            renderTrendChart(resolved);
+            renderCalibrationChart(resolved);
+            renderList();
+        }
+
+        function renderTrendChart(resolved) {
+            const gridColor = 'rgba(255, 255, 255, 0.08)';
+            const baseFont = { family: 'Segoe UI, sans-serif', color: '#f3f3f6' };
+            if (!resolved.length) {
+                Plotly.react('trendChart', [], {
+                    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(255,255,255,0.02)',
+                    height: 310, font: baseFont,
+                    annotations: [{ text: 'Resolve predictions to see your optimism/pessimism trend over time', showarrow: false, font: { color: '#a6aab4', size: 13 } }]
+                }, { responsive: true, displayModeBar: false });
+                return;
+            }
+
+            let runningSum = 0;
+            const dates = [], cumScores = [], indivScores = [], hoverTexts = [], dotColors = [];
+            resolved.forEach((p, idx) => {
+                const b = eventBias(p);
+                runningSum += b;
+                dates.push(p.date || `Event ${idx + 1}`);
+                cumScores.push(runningSum / (idx + 1));
+                indivScores.push(b);
+                dotColors.push(p.sentiment === 'positive' ? '#ff6b9d' : '#a6aab4');
+                hoverTexts.push(`${p.text}<br>Predicted: ${p.prob}% (${p.sentiment})<br>Outcome: ${p.outcome === 'yes' ? 'Happened' : 'Did not happen'}<br>Event Bias: ${b > 0 ? '+' : ''}${b.toFixed(0)}`);
+            });
+
+            Plotly.react('trendChart', [
+                {
+                    x: dates, y: cumScores, name: 'Cumulative Reality Score', mode: 'lines+markers',
+                    line: { color: '#ff6b9d', width: 3.2, shape: 'spline' },
+                    marker: { size: 7, color: '#ffffff', line: { color: '#ff6b9d', width: 2 } },
+                    fill: 'tozeroy', fillcolor: 'rgba(255, 107, 157, 0.12)'
+                },
+                {
+                    x: dates, y: indivScores, name: 'Individual Event Bias', mode: 'markers',
+                    text: hoverTexts, hoverinfo: 'text',
+                    marker: { size: 10, color: dotColors, opacity: 0.85, line: { color: '#141418', width: 1.2 } }
+                }
+            ], {
+                paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(255,255,255,0.02)',
+                font: baseFont, height: 320, margin: { t: 25, l: 55, r: 25, b: 45 },
+                hovermode: 'closest', hoverlabel: { bgcolor: '#1b1b22', bordercolor: '#ff6b9d', font: { color: '#f3f3f6' } },
+                legend: { orientation: 'h', y: 1.12, x: 0.5, xanchor: 'center' },
+                xaxis: { title: 'Date', gridcolor: gridColor },
+                yaxis: { title: 'Reality Score (-100 to +100)', range: [-105, 105], gridcolor: gridColor, zerolinecolor: 'rgba(255,255,255,0.35)' },
+                shapes: [
+                    { type: 'rect', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: 0, y1: 105, fillcolor: 'rgba(255, 107, 157, 0.05)', line: { width: 0 }, layer: 'below' },
+                    { type: 'rect', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: -105, y1: 0, fillcolor: 'rgba(142, 148, 160, 0.05)', line: { width: 0 }, layer: 'below' }
+                ]
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderCalibrationChart(resolved) {
+            const pos = resolved.filter(p => p.sentiment === 'positive');
+            const neg = resolved.filter(p => p.sentiment === 'negative');
+            const avgPred = arr => arr.length ? arr.reduce((a, p) => a + p.prob, 0) / arr.length : 0;
+            const avgAct = arr => arr.length ? (arr.filter(p => p.outcome === 'yes').length / arr.length) * 100 : 0;
+
+            Plotly.react('calibrationChart', [
+                { x: ['Positive Events', 'Negative Events'], y: [avgPred(pos), avgPred(neg)], name: 'Avg Predicted (%)', type: 'bar', marker: { color: '#ff6b9d' } },
+                { x: ['Positive Events', 'Negative Events'], y: [avgAct(pos), avgAct(neg)], name: 'Actual Happened (%)', type: 'bar', marker: { color: '#8e94a0' } }
+            ], {
+                barmode: 'group', paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(255,255,255,0.02)',
+                font: { family: 'Segoe UI, sans-serif', color: '#f3f3f6' },
+                height: 335, margin: { t: 30, l: 50, r: 20, b: 40 },
+                legend: { orientation: 'h', y: 1.12, x: 0.5, xanchor: 'center' },
+                yaxis: { title: 'Percentage (%)', range: [0, 105], gridcolor: 'rgba(255,255,255,0.08)' }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderList() {
+            const listEl = document.getElementById('predictionList');
+            const filtered = predictions
+                .filter(p => activeFilter === 'all' || (activeFilter === 'pending' ? p.outcome === 'pending' : p.outcome !== 'pending'))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            if (!filtered.length) {
+                listEl.innerHTML = '<div class="empty-state">No predictions in this view yet. Add one above!</div>';
+                return;
+            }
+            listEl.innerHTML = filtered.map(p => `
+                <div class="pred-row">
+                    <div>
+                        <div class="pred-title">${p.text.replace(/</g, '&lt;')}</div>
+                        <div class="pred-meta">
+                            <span class="tag ${p.sentiment === 'positive' ? 'tag-pos' : 'tag-neg'}">${p.sentiment === 'positive' ? 'Positive' : 'Negative'}</span>
+                            <span class="prob-chip">${p.prob}%</span>
+                            <span>${p.date || ''}</span>
+                        </div>
+                    </div>
+                    <div class="outcome-group">
+                        <button class="out-btn ${p.outcome === 'yes' ? 'is-yes' : ''}" onclick="updateOutcome('${p.id}', 'yes')">Happened</button>
+                        <button class="out-btn ${p.outcome === 'no' ? 'is-no' : ''}" onclick="updateOutcome('${p.id}', 'no')">Didn't Happen</button>
+                    </div>
+                    <button class="del-btn" title="Delete" onclick="deletePrediction('${p.id}')">×</button>
+                </div>
+            `).join('');
+        }
+
+        // Auth UI
+        const authModal = document.getElementById('authModal');
+        const authStatus = document.getElementById('authStatus');
+
+        function updateAuthUI() {
+            const badge = document.getElementById('modeBadge');
+            const emailLbl = document.getElementById('userEmailLabel');
+            const openBtn = document.getElementById('openAuthBtn');
+            const signOutBtn = document.getElementById('signOutBtn');
+
+            if (sb && currentUser) {
+                badge.textContent = 'Cloud Sync Active';
+                emailLbl.textContent = currentUser.email;
+                openBtn.style.display = 'none';
+                signOutBtn.style.display = 'inline-flex';
+            } else {
+                badge.textContent = isCloudConfigured ? 'Guest (Not Signed In)' : 'Local Demo Mode';
+                emailLbl.textContent = '';
+                openBtn.style.display = 'inline-flex';
+                signOutBtn.style.display = 'none';
+            }
+        }
+
+        document.getElementById('openAuthBtn').addEventListener('click', () => {
+            authStatus.textContent = isCloudConfigured ? '' : 'Paste your Supabase key in the script to enable cloud accounts.';
+            authModal.classList.add('visible');
+        });
+        document.getElementById('closeAuthModal').addEventListener('click', () => authModal.classList.remove('visible'));
+
+        document.getElementById('authSwitchBtn').addEventListener('click', () => {
+            isSignUpMode = !isSignUpMode;
+            document.getElementById('authModalTitle').textContent = isSignUpMode ? 'Create Account' : 'Sign In';
+            document.getElementById('authSubmitBtn').textContent = isSignUpMode ? 'Sign Up' : 'Sign In';
+            document.getElementById('authSwitchText').textContent = isSignUpMode ? 'Already have an account?' : 'Need an account?';
+            document.getElementById('authSwitchBtn').textContent = isSignUpMode ? 'Sign In' : 'Sign Up';
+            authStatus.textContent = '';
+        });
+
+        document.getElementById('authForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!sb) { authStatus.textContent = 'Supabase key not set yet.'; return; }
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            authStatus.textContent = 'Working...';
+
+            const res = isSignUpMode
+                ? await sb.auth.signUp({ email, password })
+                : await sb.auth.signInWithPassword({ email, password });
+
+            if (res.error) {
+                authStatus.textContent = res.error.message;
+                return;
+            }
+            authStatus.textContent = isSignUpMode ? 'Account created! Check your email if confirmation is enabled.' : 'Signed in!';
+            if (res.data.user) {
+                currentUser = res.data.user;
+                updateAuthUI();
+                authModal.classList.remove('visible');
+                loadData();
+            }
+        });
+
+        document.getElementById('signOutBtn').addEventListener('click', async () => {
+            if (sb) await sb.auth.signOut();
+            currentUser = null;
+            updateAuthUI();
+            loadData();
+        });
+
+        // Form & Toolbar
+        document.getElementById('btnPos').addEventListener('click', () => {
+            selectedSentiment = 'positive';
+            document.getElementById('btnPos').classList.add('active-pos');
+            document.getElementById('btnNeg').classList.remove('active-neg');
+        });
+        document.getElementById('btnNeg').addEventListener('click', () => {
+            selectedSentiment = 'negative';
+            document.getElementById('btnNeg').classList.add('active-neg');
+            document.getElementById('btnPos').classList.remove('active-pos');
+        });
+        document.getElementById('probSlider').addEventListener('input', (e) => {
+            document.getElementById('probVal').textContent = `${e.target.value}%`;
+        });
+
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = document.getElementById('eventText').value.trim();
+            const prob = parseInt(document.getElementById('probSlider').value, 10);
+            const date = document.getElementById('eventDate').value;
+            if (!text) return;
+            await addPrediction({ text, sentiment: selectedSentiment, prob, date, outcome: 'pending' });
+            document.getElementById('eventText').value = '';
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeFilter = btn.dataset.filter;
+                renderList();
+            });
+        });
+
+        document.getElementById('loadSamplesBtn').addEventListener('click', async () => {
+            if (sb && currentUser) {
+                for (const s of SAMPLE_DATA) {
+                    await sb.from('predictions').insert({
+                        user_id: currentUser.id, event_text: s.text, sentiment: s.sentiment,
+                        probability: s.prob, event_date: s.date, outcome: s.outcome
+                    });
+                }
+                loadData();
+            } else {
+                predictions = SAMPLE_DATA.map(x => ({ ...x }));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(predictions));
+                renderAll();
+            }
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', async () => {
+            if (!confirm('Clear all predictions?')) return;
+            if (sb && currentUser) {
+                await sb.from('predictions').delete().eq('user_id', currentUser.id);
+            } else {
+                localStorage.setItem(STORAGE_KEY, '[]');
+            }
+            predictions = [];
+            renderAll();
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            const rows = [['date', 'event', 'sentiment', 'probability_pct', 'outcome']];
+            predictions.forEach(p => rows.push([p.date, `"${p.text.replace(/"/g, '""')}"`, p.sentiment, p.prob, p.outcome]));
+            const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'rose_colored_glasses.csv'; a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        (async function init() {
+            if (sb) {
+                const { data } = await sb.auth.getSession();
+                currentUser = data?.session?.user || null;
+            }
+            updateAuthUI();
+            loadData();
+        })();
+    </script>
+</body>
+</html>
